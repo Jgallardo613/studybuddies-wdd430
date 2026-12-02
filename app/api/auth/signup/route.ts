@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
 import sql from "@/lib/db";
-import { User, NewUser } from "@/lib/types";
+import { NewUser } from "@/lib/types";
+
+const BCRYPT_ROUNDS = 12;
 
 export async function POST(request: Request) {
   try {
@@ -14,7 +17,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const existing = await sql<User[]>`
+    const existing = await sql`
       SELECT id FROM users WHERE email = ${email}
     `;
 
@@ -25,9 +28,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await sql<User[]>`
+    const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+
+    const result = await sql`
       INSERT INTO users (name, email, password, avatar_url)
-      VALUES (${name}, ${email}, ${password}, ${null})
+      VALUES (${name}, ${email}, ${passwordHash}, ${null})
       RETURNING id, name, email, avatar_url, created_at
     `;
 
