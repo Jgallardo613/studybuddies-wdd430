@@ -48,3 +48,35 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 - Brian Timba
 - Paul Clement
 - Buchi Vitalis
+
+
+### Study Group Listing, Search, Pagination & Personal Dashboard
+
+**Contributor:** Paul Clement
+
+**Feature Description:**
+
+Implemented the study group listing and personal dashboard features.
+
+**Key Features:**
+
+- **Study Group Listing:** Displays available study groups on the `/study-groups` page using reusable group cards.
+- **Search:** Allows users to search for study groups, with search terms stored in the URL.
+- **Pagination:** Provides Previous and Next navigation to browse study groups across multiple pages.
+- **Personal Dashboard:** Displays the study groups a user has joined and their upcoming study sessions.
+- **Loading States:** Provides loading indicators while data is being retrieved.
+- **Empty States:** Displays helpful messages when no study groups or upcoming sessions are available.
+- **Error Handling:** Displays error messages and provides retry functionality when requests fail.
+- **Responsive Design:** Supports different screen sizes and accessible navigation.
+
+**API Integration:**
+
+The frontend uses:
+- `GET /api/groups` – Retrieves study groups, including search and pagination parameters.
+- `GET /api/dashboard` – Retrieves the authenticated user's joined groups and upcoming sessions.
+
+**GitHub Pull Request:**
+
+https://github.com/btimba/studybuddies-wdd430/pull/24
+
+**Related Issues:** #7, #11, #17
