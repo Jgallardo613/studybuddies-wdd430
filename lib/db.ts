@@ -1,6 +1,3 @@
-// lib/db.ts
-// Database client for StudyBuddies
-
 import { neon } from "@neondatabase/serverless";
 
 if (!process.env.DATABASE_URL) {
