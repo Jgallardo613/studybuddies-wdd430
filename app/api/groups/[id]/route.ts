@@ -9,9 +9,9 @@ export async function GET(
   try {
     const { id } = await params;
     const groupId = parseInt(id);
-    const result = await sql<StudyGroup[]>`
+    const result = (await sql`
       SELECT * FROM study_groups WHERE id = ${groupId}
-    `;
+    `) as StudyGroup[];
     if (result.length === 0) {
       return NextResponse.json({ error: "Study group not found" }, { status: 404 });
     }
@@ -32,7 +32,7 @@ export async function PUT(
     const body = await request.json();
     const { name, description, subject } = body;
 
-    const result = await sql<StudyGroup[]>`
+    const result = (await sql`
       UPDATE study_groups
       SET
         name = COALESCE(${name ?? null}, name),
@@ -40,7 +40,7 @@ export async function PUT(
         subject = COALESCE(${subject ?? null}, subject)
       WHERE id = ${groupId}
       RETURNING *
-    `;
+    `) as StudyGroup[];
 
     if (result.length === 0) {
       return NextResponse.json({ error: "Study group not found" }, { status: 404 });
@@ -59,9 +59,9 @@ export async function DELETE(
   try {
     const { id } = await params;
     const groupId = parseInt(id);
-    const result = await sql<StudyGroup[]>`
+    const result = (await sql`
       DELETE FROM study_groups WHERE id = ${groupId} RETURNING *
-    `;
+    `) as StudyGroup[];
     if (result.length === 0) {
       return NextResponse.json({ error: "Study group not found" }, { status: 404 });
     }

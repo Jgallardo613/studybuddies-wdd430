@@ -4,9 +4,9 @@ import { StudyGroup, NewStudyGroup } from "@/lib/types";
 
 export async function GET() {
   try {
-    const groups = await sql<StudyGroup[]>`
+    const groups = (await sql`
       SELECT * FROM study_groups ORDER BY created_at DESC
-    `;
+    `) as StudyGroup[];
     return NextResponse.json(groups);
   } catch (error) {
     console.error("Error fetching study groups:", error);
@@ -29,11 +29,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await sql<StudyGroup[]>`
+    const result = (await sql`
       INSERT INTO study_groups (name, description, subject, owner_id)
       VALUES (${name}, ${description ?? null}, ${subject}, ${owner_id})
       RETURNING *
-    `;
+    `) as StudyGroup[];
 
     return NextResponse.json(result[0], { status: 201 });
   } catch (error) {
