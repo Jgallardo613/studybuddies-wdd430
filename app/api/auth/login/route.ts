@@ -45,11 +45,9 @@ export async function POST(request: Request) {
       );
     }
 
-    // Never send the password hash back to the client.
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { password: _hash, ...safeUser } = user;
-
-    const response = NextResponse.json(safeUser);
+    // The session cookie is the result of a login. Don't return the user
+    // object, and never send the password hash back to the client.
+    const response = NextResponse.json({ success: true });
 
     // TODO: Swap this hand-rolled session cookie for Auth.js later.
     response.cookies.set(SESSION_COOKIE, createSessionToken(user.id), {
