@@ -7,10 +7,10 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id: rawId } = await params;
-    const id = parseInt(rawId);
+    const { id } = await params;
+    const groupId = parseInt(id);
     const result = await sql<StudyGroup[]>`
-      SELECT * FROM study_groups WHERE id = ${id}
+      SELECT * FROM study_groups WHERE id = ${groupId}
     `;
     if (result.length === 0) {
       return NextResponse.json({ error: "Study group not found" }, { status: 404 });
@@ -27,8 +27,8 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id: rawId } = await params;
-    const id = parseInt(rawId);
+    const { id } = await params;
+    const groupId = parseInt(id);
     const body = await request.json();
     const { name, description, subject } = body;
 
@@ -38,7 +38,7 @@ export async function PUT(
         name = COALESCE(${name ?? null}, name),
         description = COALESCE(${description ?? null}, description),
         subject = COALESCE(${subject ?? null}, subject)
-      WHERE id = ${id}
+      WHERE id = ${groupId}
       RETURNING *
     `;
 
@@ -57,10 +57,10 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id: rawId } = await params;
-    const id = parseInt(rawId);
+    const { id } = await params;
+    const groupId = parseInt(id);
     const result = await sql<StudyGroup[]>`
-      DELETE FROM study_groups WHERE id = ${id} RETURNING *
+      DELETE FROM study_groups WHERE id = ${groupId} RETURNING *
     `;
     if (result.length === 0) {
       return NextResponse.json({ error: "Study group not found" }, { status: 404 });
