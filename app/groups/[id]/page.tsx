@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import sql from "@/lib/db";
@@ -7,7 +8,7 @@ type GroupPageProps = {
   params: Promise<{ id: string }>;
 };
 
-export default async function GroupDetailPage({ params }: GroupPageProps) {
+async function GroupContent({ params }: GroupPageProps) {
   await connection();
   const { id } = await params;
   const groupId = Number(id);
@@ -42,7 +43,7 @@ export default async function GroupDetailPage({ params }: GroupPageProps) {
   const resourceRows = rawResourceRows as Resource[];
 
   return (
-    <main className="mx-auto max-w-4xl space-y-10 px-4 py-12">
+    <>
       <header className="border-b border-slate-200 pb-6 dark:border-slate-800">
         <span className="inline-block rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
           {group.subject}
@@ -118,6 +119,22 @@ export default async function GroupDetailPage({ params }: GroupPageProps) {
           </ul>
         )}
       </section>
+    </>
+  );
+}
+
+export default function GroupDetailPage({ params }: GroupPageProps) {
+  return (
+    <main className="mx-auto max-w-4xl space-y-10 px-4 py-12">
+      <Suspense
+        fallback={
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Loading study group...
+          </p>
+        }
+      >
+        <GroupContent params={params} />
+      </Suspense>
     </main>
   );
 }
