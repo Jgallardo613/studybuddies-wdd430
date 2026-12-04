@@ -23,18 +23,21 @@ export default async function GroupDetailPage({ params }: GroupPageProps) {
     notFound();
   }
 
-  const [sessionRows, resourceRows] = await Promise.all([
+  const [rawSessionRows, rawResourceRows] = await Promise.all([
     sql`
       SELECT * FROM study_sessions
       WHERE group_id = ${groupId}
       ORDER BY scheduled_at ASC
-    ` as Promise<StudySession[]>,
+    `,
     sql`
       SELECT * FROM resources
       WHERE group_id = ${groupId}
       ORDER BY created_at DESC
-    ` as Promise<Resource[]>,
+    `,
   ]);
+
+  const sessionRows = rawSessionRows as StudySession[];
+  const resourceRows = rawResourceRows as Resource[];
 
   return (
     <main className="mx-auto max-w-4xl space-y-10 px-4 py-12">
