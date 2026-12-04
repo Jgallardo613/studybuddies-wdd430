@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import sql from "@/lib/db";
 import type { Resource, StudyGroup, StudySession } from "@/lib/types";
 
+export const dynamic = "force-dynamic";
+
 type GroupPageProps = {
   params: Promise<{ id: string }>;
 };
