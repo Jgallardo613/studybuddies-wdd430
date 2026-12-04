@@ -1,14 +1,14 @@
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import sql from "@/lib/db";
 import type { Resource, StudyGroup, StudySession } from "@/lib/types";
-
-export const dynamic = "force-dynamic";
 
 type GroupPageProps = {
   params: Promise<{ id: string }>;
 };
 
 export default async function GroupDetailPage({ params }: GroupPageProps) {
+  await connection();
   const { id } = await params;
   const groupId = Number(id);
 
