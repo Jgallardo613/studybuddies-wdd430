@@ -7,6 +7,15 @@ export type User = {
   created_at: string;
 };
 
+export type PublicUser = Omit<User, "password">;
+
+export type NewUser = {
+  name: string;
+  email: string;
+  password: string;
+  avatar_url?: string | null;
+};
+
 export type StudyGroup = {
   id: number;
   name: string;
@@ -36,13 +45,12 @@ export type StudySession = {
 export type Resource = {
   id: number;
   group_id: number;
-  uploaded_by: number;
+  uploaded_by: number | null;
   title: string;
   url: string;
   created_at: string;
 };
 
-export type NewUser = Omit<User, "id" | "created_at">;
 export type NewStudyGroup = Omit<StudyGroup, "id" | "created_at">;
 export type NewStudySession = Omit<StudySession, "id" | "created_at">;
 export type NewResource = Omit<Resource, "id" | "created_at">;
