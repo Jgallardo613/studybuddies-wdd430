@@ -1,3 +1,5 @@
+import { parseId } from "./ids";
+
 /**
  * Who is making this request?
  *
@@ -7,7 +9,5 @@
  * function to read the verified session instead.
  */
 export function getCurrentUserId(request: Request): number | null {
-  const raw = request.headers.get("x-user-id");
-  if (!raw || !/^\d+$/.test(raw)) return null;
-  return Number(raw);
+  return parseId(request.headers.get("x-user-id"));
 }
