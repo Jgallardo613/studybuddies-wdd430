@@ -7,7 +7,7 @@ export default function Footer() {
             © 2026 StudyBuddies. All rights reserved.
           </p>
           <p className="text-sm">
-            Built collaboratively by the StudyBuddies team.
+              Built by Jeffrey Gallardo, Brian Timba, Paul Clement, and Buchi Vitalis.
           </p>
         </div>
       </div>
