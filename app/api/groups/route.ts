@@ -1,16 +1,21 @@
 import { NextResponse } from "next/server";
+import { getGroups } from "@/lib/groups";
 import sql from "@/lib/db";
 import { StudyGroup } from "@/lib/types";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const groups = (await sql`
-      SELECT * FROM study_groups ORDER BY created_at DESC
-    `) as StudyGroup[];
-    return NextResponse.json(groups);
+    const { searchParams } = new URL(request.url);
+    const subject = searchParams.get("subject") ?? "";
+    const q = searchParams.get("q") ?? "";
+    const groups = await getGroups(subject, q);
+    return NextResponse.json({ groups });
   } catch (error) {
-    console.error("Error fetching study groups:", error);
-    return NextResponse.json({ error: "Failed to fetch study groups" }, { status: 500 });
+    console.error("GET /api/groups failed:", error);
+    return NextResponse.json(
+      { error: "SERVER_ERROR", message: "Could not load groups." },
+      { status: 500 }
+    );
   }
 }
 
