@@ -36,12 +36,15 @@ function SessionCard({ session }: { session: StudySession }) {
         )}
       </div>
 
-      <Link
-        href={`/study-groups/${encodeURIComponent(session.groupId ?? session.group_id)}`}
-        className="text-link"
-      >
-        View group →
-      </Link>
+
+
+<Link
+  href={`/groups/${session.groupId ?? session.group_id}`}
+  className="text-link"
+>
+  View group →
+</Link>
+
     </article>
   );
 }

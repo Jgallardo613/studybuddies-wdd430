@@ -31,13 +31,15 @@ export default function GroupCard({ group }: GroupCardProps) {
           {group.memberCount === 1 ? "member" : "members"}
         </span>
 
-        <Link
-          href={`/study-groups/${encodeURIComponent(group.id)}`}
-          className="text-link"
-        >
-          View group
-          <span aria-hidden="true"> →</span>
-        </Link>
+
+
+<Link
+  href={`/groups/${group.id}`}
+  className="text-link"
+>
+  Open group →
+</Link>
+
       </div>
     </article>
   );
