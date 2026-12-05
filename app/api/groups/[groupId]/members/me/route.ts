@@ -19,7 +19,7 @@ export async function DELETE(
   const { groupId } = await context.params;
   const id = parseGroupId(groupId);
   if (id === null) {
-    return errorResponse("INVALID_GROUP_ID", "The group id must be a number.", 400);
+    return errorResponse("INVALID_GROUP_ID", "The group id must be a valid number.", 400);
   }
 
   const result = await leaveGroup(id, userId);
