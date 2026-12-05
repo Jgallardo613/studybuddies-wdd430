@@ -28,7 +28,7 @@ function SessionCard({ session }: { session: StudySession }) {
         <h3>{session.title}</h3>
         <p>{session.groupName}</p>
         <p className="session-date">
-          {formatSessionDate(session.startsAt)}
+          {formatSessionDate(session.startsAt ?? session.scheduled_at)}
         </p>
 
         {session.durationMinutes && (
@@ -37,7 +37,7 @@ function SessionCard({ session }: { session: StudySession }) {
       </div>
 
       <Link
-        href={`/study-groups/${encodeURIComponent(session.groupId)}`}
+        href={`/study-groups/${encodeURIComponent(session.groupId ?? session.group_id)}`}
         className="text-link"
       >
         View group →
