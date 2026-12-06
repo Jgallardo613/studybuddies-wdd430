@@ -9,14 +9,14 @@ import { leaveGroup } from "@/lib/membership/store";
  */
 export async function DELETE(
   request: Request,
-  context: { params: Promise<{ groupId: string }> },
+  context: { params: Promise<{ id: string }> },
 ) {
   const userId = getCurrentUserId(request);
   if (userId === null) {
     return errorResponse("NOT_AUTHENTICATED", "You must be signed in to leave a group.", 401);
   }
 
-  const { groupId } = await context.params;
+  const { id: groupId } = await context.params;
   const id = parseGroupId(groupId);
   if (id === null) {
     return errorResponse("INVALID_GROUP_ID", "The group id must be a valid number.", 400);
