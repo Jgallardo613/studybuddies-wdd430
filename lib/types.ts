@@ -23,6 +23,8 @@ export type StudyGroup = {
   subject: string;
   owner_id: number;
   created_at: string;
+  visibility?: "public" | "private";
+  memberCount?: number;
 };
 
 export type GroupMember = {
@@ -40,6 +42,10 @@ export type StudySession = {
   scheduled_at: string;
   location: string | null;
   created_at: string;
+  startsAt?: string;
+  durationMinutes?: number;
+  groupId?: number;
+  groupName?: string;
 };
 
 export type Resource = {
@@ -55,5 +61,25 @@ export type NewStudyGroup = Omit<StudyGroup, "id" | "created_at">;
 export type NewStudySession = Omit<StudySession, "id" | "created_at">;
 export type NewResource = Omit<Resource, "id" | "created_at">;
 
-export type StudyGroupWithOwner = StudyGroup & { owner_name: string };
-export type StudySessionWithGroup = StudySession & { group_name: string };
+export type StudyGroupWithOwner = StudyGroup & {
+  owner_name: string;
+};
+
+export type StudySessionWithGroup = StudySession & {
+  group_name: string;
+};
+
+export interface GroupsResponse {
+  groups: StudyGroup[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+}
+
+export interface DashboardResponse {
+  groups: StudyGroup[];
+  upcomingSessions: StudySession[];
+}
