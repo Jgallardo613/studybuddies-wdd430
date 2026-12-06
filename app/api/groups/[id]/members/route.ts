@@ -3,7 +3,7 @@ import { getCurrentUserId } from "@/lib/membership/current-user";
 import { errorResponse, parseGroupId } from "@/lib/membership/http";
 import { joinGroup, listMembers } from "@/lib/membership/store";
 
-type RouteContext = { params: Promise<{ groupId: string }> };
+type RouteContext = { params: Promise<{ id: string }> };
 
 /**
  * GET /api/groups/{groupId}/members
@@ -14,7 +14,7 @@ export async function GET(request: Request, context: RouteContext) {
     return errorResponse("NOT_AUTHENTICATED", "You must be signed in to see group members.", 401);
   }
 
-  const { groupId } = await context.params;
+  const { id: groupId } = await context.params;
   const id = parseGroupId(groupId);
   if (id === null) {
     return errorResponse("INVALID_GROUP_ID", "The group id must be a valid number.", 400);
@@ -39,7 +39,7 @@ export async function POST(request: Request, context: RouteContext) {
     return errorResponse("NOT_AUTHENTICATED", "You must be signed in to join a group.", 401);
   }
 
-  const { groupId } = await context.params;
+  const { id: groupId } = await context.params;
   const id = parseGroupId(groupId);
   if (id === null) {
     return errorResponse("INVALID_GROUP_ID", "The group id must be a valid number.", 400);
