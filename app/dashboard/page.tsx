@@ -174,7 +174,7 @@ export default function DashboardPage() {
             </p>
 
             <Link
-              href="/study-groups"
+              href="/groups"
               className="primary-link"
             >
               Explore study groups
@@ -203,7 +203,8 @@ export default function DashboardPage() {
                   </span>
 
                   <Link
-                    href={`/study-groups/${encodeURIComponent(group.id)}`}
+                    
+                    href={`/groups/${encodeURIComponent(group.id)}`}
                     className="text-link"
                   >
                     Open group →
