@@ -1,12 +1,17 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { GET } from "./route";
-import { getGroups } from "../../../lib/groups";
-import type { StudyGroupWithOwner } from "../../../lib/types";
+import { getGroupsPaginated } from "@/lib/groups";
 
-vi.mock("../../../lib/groups", () => ({ getGroups: vi.fn() }));
+vi.mock("@/lib/groups", () => ({
+  getGroupsPaginated: vi.fn(),
+}));
 
-const mockGetGroups = vi.mocked(getGroups);
+vi.mock("@/lib/db", () => ({
+  default: {},
+}))
+
+const mockGetGroupsPaginated = vi.mocked(getGroupsPaginated);
 
 const call = (qs = "") =>
   GET(new Request(`http://localhost/api/groups${qs}`));
@@ -14,49 +19,68 @@ const call = (qs = "") =>
 describe("GET /api/groups", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("returns the unfiltered list", async () => {
-    const groups: StudyGroupWithOwner[] = [
-      {
-        id: 1,
-        name: "Math Study Group",
-        description: "Algebra practice",
-        subject: "Math",
-        owner_id: 1,
-        owner_name: "Test User",
-        created_at: "2026-12-06T00:00:00.000Z",
-      },
-    ];
+  it("returns the unfiltered list with default pagination", async () => {
+    const groups = [{ id: 1 }];
+    const pagination = {
+      page: 1,
+      pageSize: 6,
+      totalItems: 1,
+      totalPages: 1,
+    };
 
-    mockGetGroups.mockResolvedValue(groups);
+    mockGetGroupsPaginated.mockResolvedValue({
+      groups,
+      pagination,
+    } as Awaited<ReturnType<typeof getGroupsPaginated>>);
 
     const res = await call();
 
-    expect(mockGetGroups).toHaveBeenCalledWith("", "");
+    expect(mockGetGroupsPaginated).toHaveBeenCalledWith("", "", 1, 6);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ groups });
+    expect(await res.json()).toEqual({ groups, pagination });
   });
 
   it("filters by subject", async () => {
-    mockGetGroups.mockResolvedValue([]);
+    mockGetGroupsPaginated.mockResolvedValue({
+      groups: [],
+      pagination: { page: 1, pageSize: 6, totalItems: 0, totalPages: 0 },
+    } as Awaited<ReturnType<typeof getGroupsPaginated>>);
+
     await call("?subject=Math");
-    expect(mockGetGroups).toHaveBeenCalledWith("Math", "");
+
+    expect(mockGetGroupsPaginated).toHaveBeenCalledWith("Math", "", 1, 6);
   });
 
   it("filters by text", async () => {
-    mockGetGroups.mockResolvedValue([]);
+    mockGetGroupsPaginated.mockResolvedValue({
+      groups: [],
+      pagination: { page: 1, pageSize: 6, totalItems: 0, totalPages: 0 },
+    } as Awaited<ReturnType<typeof getGroupsPaginated>>);
+
     await call("?q=algebra");
-    expect(mockGetGroups).toHaveBeenCalledWith("", "algebra");
+
+    expect(mockGetGroupsPaginated).toHaveBeenCalledWith("", "algebra", 1, 6);
   });
 
-  it("combines subject and text filters", async () => {
-    mockGetGroups.mockResolvedValue([]);
-    await call("?subject=Math&q=algebra");
-    expect(mockGetGroups).toHaveBeenCalledWith("Math", "algebra");
+  it("combines filters and pagination", async () => {
+    mockGetGroupsPaginated.mockResolvedValue({
+      groups: [],
+      pagination: { page: 2, pageSize: 6, totalItems: 12, totalPages: 2 },
+    } as Awaited<ReturnType<typeof getGroupsPaginated>>);
+
+    await call("?subject=Math&q=algebra&page=2");
+
+    expect(mockGetGroupsPaginated).toHaveBeenCalledWith(
+      "Math",
+      "algebra",
+      2,
+      6
+    );
   });
 
-  it("returns 500 and logs when the query fails", async () => {
+  it("returns 500 when the query fails", async () => {
     const err = new Error("db down");
-    mockGetGroups.mockRejectedValue(err);
+    mockGetGroupsPaginated.mockRejectedValue(err);
 
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
 
