@@ -1,23 +1,55 @@
 import { NextResponse } from "next/server";
-import { getGroups } from "@/lib/groups";
+import { getGroupsPaginated } from "@/lib/groups";
 import sql from "@/lib/db";
 import { StudyGroup } from "@/lib/types";
+
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
+
     const subject = searchParams.get("subject") ?? "";
     const q = searchParams.get("q") ?? "";
-    const groups = await getGroups(subject, q);
-    return NextResponse.json({ groups });
+
+    const requestedPage = Number.parseInt(
+      searchParams.get("page") ?? "1",
+      10
+    );
+
+    const requestedPageSize = Number.parseInt(
+      searchParams.get("pageSize") ?? "6",
+      10
+    );
+
+    const page = Number.isNaN(requestedPage)
+      ? 1
+      : Math.max(1, requestedPage);
+
+    const pageSize = Number.isNaN(requestedPageSize)
+      ? 6
+      : Math.min(50, Math.max(1, requestedPageSize));
+
+    const result = await getGroupsPaginated(
+      subject,
+      q,
+      page,
+      pageSize
+    );
+
+    return NextResponse.json(result);
   } catch (error) {
     console.error("GET /api/groups failed:", error);
+
     return NextResponse.json(
-      { error: "SERVER_ERROR", message: "Could not load groups." },
+      {
+        error: "SERVER_ERROR",
+        message: "Could not load groups.",
+      },
       { status: 500 }
     );
   }
 }
+
 
 export async function POST(request: Request) {
   try {
