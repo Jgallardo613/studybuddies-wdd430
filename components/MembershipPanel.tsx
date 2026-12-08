@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 interface MembershipPanelProps {
@@ -10,11 +11,10 @@ interface MembershipPanelProps {
   maxMembers: number;
   initialIsFull: boolean;
   isOwner: boolean;
-  /** TEMPORARY: sent as the x-user-id header until login sessions exist (#16). */
-  userId: number;
+  userId?: number | null;
 }
 
-type Feedback = { type: "success" | "error"; text: string } | null;
+type Feedback = { type: "success" | "error"; text: string; needsLogin?: boolean } | null;
 
 export default function MembershipPanel({
   groupId,
@@ -23,7 +23,7 @@ export default function MembershipPanel({
   maxMembers,
   initialIsFull,
   isOwner,
-  userId,
+  userId = null,
 }: MembershipPanelProps) {
   const router = useRouter();
   const [isMember, setIsMember] = useState(initialIsMember);
@@ -38,138 +38,127 @@ export default function MembershipPanel({
     setFeedback(null);
 
     try {
-      const response = await fetch(
+      const headers: Record<string, string> = {};
+      if (userId != null) {
+        headers["x-user-id"] = String(userId);
+      }
+
+      const res = await fetch(
         action === "join"
           ? `/api/groups/${groupId}/members`
           : `/api/groups/${groupId}/members/me`,
         {
           method: action === "join" ? "POST" : "DELETE",
-          headers: { "x-user-id": String(userId) },
+          headers,
         },
       );
-      const data = await response.json();
 
-      if (!response.ok) {
+      const data = await res.json();
+
+      if (!res.ok) {
         setFeedback({
           type: "error",
-          text: data?.error?.message ?? "Something went wrong. Please try again.",
+          text:
+            res.status === 401
+              ? "Please log in to join or leave this group."
+              : data.message ?? "Something went wrong.",
+          needsLogin: res.status === 401,
         });
+        setConfirmingLeave(false);
         return;
       }
 
       setIsMember(data.group.isMember);
       setMemberCount(data.group.memberCount);
       setIsFull(data.group.isFull);
+      setConfirmingLeave(false);
       setFeedback({
         type: "success",
-        text: data.group.isMember ? "You joined this group." : "You left this group.",
+        text:
+          action === "join"
+            ? "You joined this study group."
+            : "You left this study group.",
       });
-      // Re-read the page data so the member list updates too.
       router.refresh();
     } catch {
-      setFeedback({
-        type: "error",
-        text: "We could not reach the server. Check your connection and try again.",
-      });
+      setFeedback({ type: "error", text: "Network error — please try again." });
     } finally {
       setPending(false);
-      setConfirmingLeave(false);
     }
   }
 
-  const baseButton =
-    "w-full rounded-lg px-4 py-3 text-base font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-60";
-
   return (
-    <section
-      aria-labelledby="membership-heading"
-      className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
-    >
-      <h2 id="membership-heading" className="text-lg font-bold text-slate-900">
-        Membership
-      </h2>
-
-      <p className="mt-1 text-slate-700">
-        <span className="text-3xl font-bold text-slate-900">{memberCount}</span>{" "}
-        of {maxMembers} members
-      </p>
-
-      <div className="mt-5">
-        {isOwner ? (
-          <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950 ring-1 ring-amber-300">
-            You own this group. Transfer ownership or delete the group before you can leave it.
+    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium text-slate-500">Membership</p>
+          <p className="text-lg font-semibold text-slate-900">
+            {memberCount} / {maxMembers} members
           </p>
-        ) : !isMember && isFull ? (
-          <>
+        </div>
+
+        {isOwner ? (
+          <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
+            You own this group
+          </span>
+        ) : isMember ? (
+          confirmingLeave ? (
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-slate-600">Leave group?</span>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => send("leave")}
+                className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {pending ? "Leaving..." : "Yes, leave"}
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => setConfirmingLeave(false)}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
             <button
               type="button"
-              disabled
-              aria-describedby="full-note"
-              className={`${baseButton} bg-slate-300 text-slate-900`}
+              disabled={pending}
+              onClick={() => setConfirmingLeave(true)}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
-              Group is full
+              Leave Group
             </button>
-            <p id="full-note" className="mt-2 text-sm text-slate-700">
-              This group has reached its limit of {maxMembers} members.
-            </p>
-          </>
-        ) : !isMember ? (
+          )
+        ) : (
           <button
             type="button"
+            disabled={pending || isFull}
             onClick={() => send("join")}
-            disabled={pending}
-            aria-busy={pending}
-            className={`${baseButton} bg-blue-700 text-white hover:bg-blue-800`}
+            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
           >
-            {pending ? "Joining…" : "Join group"}
+            {pending ? "Joining..." : isFull ? "Group Full" : "Join Group"}
           </button>
-        ) : confirmingLeave ? (
-          <div role="group" aria-label="Confirm leaving this group" className="space-y-3">
-            <p className="font-semibold text-slate-900">Leave this group?</p>
-            <button
-              type="button"
-              onClick={() => send("leave")}
-              disabled={pending}
-              aria-busy={pending}
-              className={`${baseButton} bg-red-700 text-white hover:bg-red-800`}
-            >
-              {pending ? "Leaving…" : "Yes, leave"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmingLeave(false)}
-              disabled={pending}
-              className={`${baseButton} border border-slate-300 bg-white text-slate-900 hover:bg-slate-100`}
-            >
-              Cancel
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <p className="flex items-center gap-2 text-sm font-semibold text-emerald-800">
-              <span aria-hidden="true">✓</span> You are a member of this group
-            </p>
-            <button
-              type="button"
-              onClick={() => setConfirmingLeave(true)}
-              className={`${baseButton} border border-red-700 bg-white text-red-800 hover:bg-red-50`}
-            >
-              Leave group
-            </button>
-          </div>
         )}
       </div>
 
-      {/* Announced by screen readers whenever the result changes. */}
-      <p
-        role={feedback?.type === "error" ? "alert" : "status"}
-        aria-live="polite"
-        className={`mt-3 min-h-6 text-sm font-medium ${
-          feedback?.type === "error" ? "text-red-800" : "text-emerald-800"
-        }`}
-      >
-        {feedback?.text}
-      </p>
-    </section>
+      {feedback && (
+        <p
+          role="status"
+          className={`mt-3 text-sm ${
+            feedback.type === "error" ? "text-red-600" : "text-emerald-700"
+          }`}
+        >
+          {feedback.text}{" "}
+          {feedback.needsLogin && (
+            <Link href="/login" className="underline font-medium">
+              Log in
+            </Link>
+          )}
+        </p>
+      )}
+    </div>
   );
 }
