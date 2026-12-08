@@ -82,7 +82,6 @@ export default function GroupsPage() {
             Browse study groups by subject or start a new one for your class.
           </p>
         </div>
-
         <Link
           href="/groups/new"
           className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
@@ -150,7 +149,6 @@ export default function GroupsPage() {
                   {group.description || "Study group open for students."}
                 </p>
               </div>
-
               <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
                 <span>
                   {group.created_at
