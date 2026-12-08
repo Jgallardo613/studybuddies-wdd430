@@ -1,45 +1,39 @@
-import { NextResponse } from "next/server";
-import sql from "@/lib/db";
+import { NextRequest, NextResponse } from "next/server";
+import { sql, type StudyGroup } from "@/lib/db";
 import { getGroupsPaginated } from "@/lib/groups";
-import { getCurrentUserId } from "@/lib/membership/current-user";
-import type { StudyGroup } from "@/lib/types";
+import { getCurrentUserId } from "@/lib/session";
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const subject = searchParams.get("subject") ?? "";
-    const q = searchParams.get("q") ?? "";
-    const pageRaw = Number(searchParams.get("page") ?? "1");
-    const pageSizeRaw = Number(searchParams.get("pageSize") ?? "6");
+    const subject = (searchParams.get("subject") ?? "").trim();
+    const q = (searchParams.get("q") ?? "").trim();
 
+    const pageRaw = Number(searchParams.get("page") ?? "1");
     const page = Number.isFinite(pageRaw) && pageRaw > 0 ? Math.floor(pageRaw) : 1;
+
+    const pageSizeRaw = Number(searchParams.get("pageSize") ?? "6");
     const pageSize =
       Number.isFinite(pageSizeRaw) && pageSizeRaw > 0
         ? Math.min(24, Math.floor(pageSizeRaw))
         : 6;
 
-    const result = await getGroupsPaginated({
-      subject,
-      q,
-      page,
-      pageSize,
-    });
+    const result = await getGroupsPaginated(subject, q, page, pageSize);
 
     return NextResponse.json(result);
   } catch (error) {
     console.error("GET /api/groups failed:", error);
-
     return NextResponse.json(
       {
         error: "SERVER_ERROR",
-        message: "Could not load groups.",
+        message: "Could not load study groups.",
       },
       { status: 500 }
     );
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
     let body: unknown;
     try {
