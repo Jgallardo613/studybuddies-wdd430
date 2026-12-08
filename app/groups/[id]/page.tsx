@@ -23,7 +23,7 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }) {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   const session = token ? verifySessionToken(token) : null;
-  const currentUserId = token ? verifySessionToken(token) : null;
+  const currentUserId = session?.userId ?? null;
 
   const groupRows = (await sql`
     SELECT id, name, description, subject, owner_id, created_at
