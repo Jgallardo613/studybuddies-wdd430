@@ -23,7 +23,7 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }) {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   const session = token ? verifySessionToken(token) : null;
-  const currentUserId = session?.userId ?? null;
+  const currentUserId = token ? verifySessionToken(token) : null;
 
   const groupRows = (await sql`
     SELECT id, name, description, subject, owner_id, created_at
@@ -45,13 +45,13 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }) {
       FROM study_sessions
       WHERE group_id = ${groupId}
       ORDER BY scheduled_at ASC
-    ` as Promise<StudySession[]>,
+    ` as unknown as Promise<StudySession[]>,
     sql`
       SELECT id, group_id, title, url, uploaded_by, created_at
       FROM resources
       WHERE group_id = ${groupId}
       ORDER BY created_at DESC
-    ` as Promise<Resource[]>,
+    ` as unknown as Promise<Resource[]>,
   ]);
 
   return (
