@@ -118,7 +118,7 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }) {
         </h2>
         {sessionRows.length === 0 ? (
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            No study sessions scheduled yet.
+            No current or upcoming group meetings are schedule at this time.
           </p>
         ) : (
           <ul className="space-y-3">
