@@ -3,7 +3,6 @@ import { Suspense } from "react";
 import GroupCard from "@/components/GroupCard";
 import Pagination from "@/components/Pagination";
 import { getGroups } from "@/lib/api";
-import GroupSearchWrapper from "./GroupSearchWrapper";
 
 interface StudyGroupsPageProps {
   searchParams: Promise<{ q?: string; page?: string }>;
@@ -92,8 +91,6 @@ export default async function StudyGroupsPage({
           </p>
         </div>
       </section>
-
-      <GroupSearchWrapper initialSearch={search} />
 
       <Suspense
         fallback={
