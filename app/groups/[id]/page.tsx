@@ -116,26 +116,14 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }) {
           Study Sessions ({sessionRows.length})
         </h2>
         {sessionRows.length === 0 ? (
-<div className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/50">
-                <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-                  There are no current scheduled groups at this time.
-                </p>
-                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  Check back later or{" "}
-                  <Link
-                    href="/study-groups"
-                    className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
-                  >
-                    browse all study groups
-                  </Link>{" "}
-                  to find or create another group.
-                </p>
-              </div>
-              /*
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            No current or upcoming group meetings are scheduled at this time.
-          </p>
-              */
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/50">
+            <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+              No upcoming sessions
+            </p>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Your upcoming group sessions will appear here.
+            </p>
+          </div>
         ) : (
           <ul className="space-y-3">
             {sessionRows.map((session) => (
