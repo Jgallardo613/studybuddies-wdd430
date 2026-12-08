@@ -1,13 +1,6 @@
-/**
- * TEMPORARY in-memory membership store (issue #4).
- *
- * Every function is async and returns plain objects on purpose: when the
- * database connection (lib/db.ts) is ready, only the inside of these
- * functions changes. The API routes and pages stay exactly the same.
- *
- * Seed data below is SAMPLE data: numeric group ids, numeric user ids, one
- * owner per group, and a unique (group, user) membership, like the schema.
- */
+import sql from "@/lib/db";
+
+const DEFAULT_MAX_MEMBERS = 20;
 
 export interface GroupSummary {
   id: number;
@@ -43,117 +36,118 @@ export type JoinResult =
   | { ok: true; created: boolean; group: GroupSummary }
   | StoreFailure;
 
-export type LeaveResult = { ok: true; group: GroupSummary } | StoreFailure;
-
-interface GroupRecord {
-  id: number;
-  name: string;
-  subject: string;
-  description: string;
-  ownerId: number;
-  /** Capacity. TODO: needs a max_members column in the database schema. */
-  maxMembers: number;
-  memberIds: Set<number>;
-}
-
-const SAMPLE_USERS: Record<number, string> = {
-  1: "Alex Rivera",
-  2: "Priya Patel",
-  3: "Sam Okoye",
-};
-
-function seed(): Map<number, GroupRecord> {
-  const groups: GroupRecord[] = [
-    {
-      id: 1,
-      name: "Advanced TypeScript & React",
-      subject: "Computer Science",
-      description:
-        "Weekly deep dives into TypeScript generics, React patterns, and Next.js projects. All experience levels are welcome.",
-      ownerId: 1,
-      maxMembers: 10,
-      memberIds: new Set([1, 3]),
-    },
-    {
-      id: 2,
-      name: "Calculus III Study Circle",
-      subject: "Mathematics",
-      description:
-        "We work through multivariable calculus problem sets together and prepare for exams. Bring your questions.",
-      ownerId: 2,
-      maxMembers: 8,
-      memberIds: new Set([2]),
-    },
-    {
-      id: 3,
-      name: "Organic Chemistry Review",
-      subject: "Chemistry",
-      description:
-        "Mechanisms, reactions, and practice exams. We quiz each other before every test.",
-      ownerId: 3,
-      maxMembers: 2, // already full on purpose, so the full-group case can be demoed
-      memberIds: new Set([3, 2]),
-    },
-  ];
-  return new Map(groups.map((g) => [g.id, g]));
-}
-
-// Keep the data across hot reloads in development.
-const globalForStore = globalThis as unknown as {
-  __membershipGroups?: Map<number, GroupRecord>;
-};
-const groups = (globalForStore.__membershipGroups ??= seed());
-
-function personFor(id: number): Person {
-  return { id, name: SAMPLE_USERS[id] ?? `Student ${id}` };
-}
-
-function summarize(group: GroupRecord, userId: number): GroupSummary {
-  return {
-    id: group.id,
-    name: group.name,
-    memberCount: group.memberIds.size,
-    maxMembers: group.maxMembers,
-    isFull: group.memberIds.size >= group.maxMembers,
-    isMember: group.memberIds.has(userId),
-    isOwner: group.ownerId === userId,
-  };
-}
+export type LeaveResult =
+  | { ok: true; group: GroupSummary }
+  | StoreFailure;
 
 const notFound: StoreFailure = {
   ok: false,
   code: "GROUP_NOT_FOUND",
-  message: "That study group does not exist.",
+  message: "Study group not found.",
   status: 404,
 };
 
-/** Join a group. Joining twice is harmless (created = false). */
-export async function joinGroup(groupId: number, userId: number): Promise<JoinResult> {
-  const group = groups.get(groupId);
-  if (!group) return notFound;
+type GroupRow = {
+  id: number;
+  name: string;
+  subject: string;
+  description: string;
+  owner_id: number;
+};
 
-  const created = !group.memberIds.has(userId);
+async function getGroupRow(groupId: number): Promise<GroupRow | null> {
+  const rows = (await sql`
+    SELECT id, name, subject, description, owner_id
+    FROM study_groups
+    WHERE id = ${groupId}
+    LIMIT 1
+  `) as GroupRow[];
+  return rows[0] ?? null;
+}
 
-  // Existing members can always "join again" safely; newcomers need a free seat.
-  if (created && group.memberIds.size >= group.maxMembers) {
-    return {
-      ok: false,
-      code: "GROUP_FULL",
-      message: "This group is full and is not accepting new members.",
-      status: 409,
-    };
+async function summarize(group: GroupRow, userId: number | null): Promise<GroupSummary> {
+  const countRows = (await sql`
+    SELECT COUNT(*)::int AS count
+    FROM group_members
+    WHERE group_id = ${group.id}
+  `) as { count: number }[];
+  const memberCount = Number(countRows[0]?.count ?? 0);
+
+  let isMember = false;
+  if (userId !== null) {
+    const memberRows = (await sql`
+      SELECT 1
+      FROM group_members
+      WHERE group_id = ${group.id} AND user_id = ${userId}
+      LIMIT 1
+    `) as Record<string, unknown>[];
+    isMember = memberRows.length > 0;
   }
 
-  group.memberIds.add(userId);
-  return { ok: true, created, group: summarize(group, userId) };
+  return {
+    id: group.id,
+    name: group.name,
+    memberCount,
+    maxMembers: DEFAULT_MAX_MEMBERS,
+    isFull: memberCount >= DEFAULT_MAX_MEMBERS,
+    isMember,
+    isOwner: userId !== null && group.owner_id === userId,
+  };
+}
+
+/** Join a group. Idempotent: calling twice does not fail or double-count. */
+export async function joinGroup(
+  groupId: number,
+  userId: number,
+): Promise<JoinResult> {
+  const group = await getGroupRow(groupId);
+  if (!group) return notFound;
+
+  const existing = (await sql`
+    SELECT 1
+    FROM group_members
+    WHERE group_id = ${groupId} AND user_id = ${userId}
+    LIMIT 1
+  `) as Record<string, unknown>[];
+
+  const created = existing.length === 0;
+
+  if (created) {
+    const countRows = (await sql`
+      SELECT COUNT(*)::int AS count
+      FROM group_members
+      WHERE group_id = ${groupId}
+    `) as { count: number }[];
+    const memberCount = Number(countRows[0]?.count ?? 0);
+
+    if (memberCount >= DEFAULT_MAX_MEMBERS) {
+      return {
+        ok: false,
+        code: "GROUP_FULL",
+        message: "This group is full and is not accepting new members.",
+        status: 409,
+      };
+    }
+
+    await sql`
+      INSERT INTO group_members (group_id, user_id)
+      VALUES (${groupId}, ${userId})
+      ON CONFLICT (group_id, user_id) DO NOTHING
+    `;
+  }
+
+  return { ok: true, created, group: await summarize(group, userId) };
 }
 
 /** Leave a group. The owner must transfer ownership or delete the group instead. */
-export async function leaveGroup(groupId: number, userId: number): Promise<LeaveResult> {
-  const group = groups.get(groupId);
+export async function leaveGroup(
+  groupId: number,
+  userId: number,
+): Promise<LeaveResult> {
+  const group = await getGroupRow(groupId);
   if (!group) return notFound;
 
-  if (group.ownerId === userId) {
+  if (group.owner_id === userId) {
     return {
       ok: false,
       code: "OWNER_CANNOT_LEAVE",
@@ -161,7 +155,14 @@ export async function leaveGroup(groupId: number, userId: number): Promise<Leave
       status: 400,
     };
   }
-  if (!group.memberIds.has(userId)) {
+
+  const deleted = (await sql`
+    DELETE FROM group_members
+    WHERE group_id = ${groupId} AND user_id = ${userId}
+    RETURNING id
+  `) as { id: number }[];
+
+  if (deleted.length === 0) {
     return {
       ok: false,
       code: "NOT_A_MEMBER",
@@ -170,29 +171,54 @@ export async function leaveGroup(groupId: number, userId: number): Promise<Leave
     };
   }
 
-  group.memberIds.delete(userId);
-  return { ok: true, group: summarize(group, userId) };
+  return { ok: true, group: await summarize(group, userId) };
+}
+
+/** Who is in a group (null if the group does not exist). */
+export async function listMembers(groupId: number): Promise<Person[] | null> {
+  const group = await getGroupRow(groupId);
+  if (!group) return null;
+
+  const rows = (await sql`
+    SELECT u.id, u.name
+    FROM group_members gm
+    JOIN users u ON u.id = gm.user_id
+    WHERE gm.group_id = ${groupId}
+    ORDER BY gm.joined_at ASC
+  `) as Person[];
+
+  return rows;
 }
 
 /** Read one group as a given user sees it (used by the group detail page). */
 export async function getGroupForViewer(
   groupId: number,
-  userId: number,
+  userId: number | null,
 ): Promise<GroupDetail | null> {
-  const group = groups.get(groupId);
+  const group = await getGroupRow(groupId);
   if (!group) return null;
 
-  return {
-    ...summarize(group, userId),
-    subject: group.subject,
-    description: group.description,
-    owner: personFor(group.ownerId),
-    members: [...group.memberIds].map(personFor),
-  };
-}
+  const [summary, ownerRows, members] = await Promise.all([
+    summarize(group, userId),
+    sql`
+      SELECT id, name
+      FROM users
+      WHERE id = ${group.owner_id}
+      LIMIT 1
+    ` as Promise<Person[]>,
+    listMembers(groupId),
+  ]);
 
-/** Who is in a group (null if the group does not exist). */
-export async function listMembers(groupId: number): Promise<Person[] | null> {
-  const group = groups.get(groupId);
-  return group ? [...group.memberIds].map(personFor) : null;
+  const owner: Person = ownerRows[0] ?? {
+    id: group.owner_id,
+    name: `User #${group.owner_id}`,
+  };
+
+  return {
+    ...summary,
+    subject: group.subject ?? "",
+    description: group.description ?? "",
+    owner,
+    members: members ?? [],
+  };
 }
