@@ -1,54 +1,31 @@
-
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
 
-interface GroupSearchProps {
+import GroupSearch from "@/components/GroupSearch";
+
+interface GroupSearchWrapperProps {
   initialSearch: string;
-  onSearch: (value: string) => void;
 }
 
-export default function GroupSearch({
+export default function GroupSearchWrapper({
   initialSearch,
-  onSearch,
-}: GroupSearchProps) {
-  const [search, setSearch] = useState(initialSearch);
+}: GroupSearchWrapperProps) {
+  const router = useRouter();
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    onSearch(search.trim());
+  function handleSearch(value: string) {
+    const params = new URLSearchParams();
+
+    if (value.trim()) {
+      params.set("q", value.trim());
+    }
+
+    params.set("page", "1");
+
+    router.push(`/study-groups?${params.toString()}`);
   }
 
   return (
-    <form onSubmit={handleSubmit} className="search-form">
-      <label htmlFor="group-search" className="sr-only">
-        Search study groups
-      </label>
-
-      <input
-        id="group-search"
-        type="search"
-        placeholder="Search by group name or subject..."
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-      />
-
-      <button type="submit" className="primary-button">
-        Search
-      </button>
-
-      {search && (
-        <button
-          type="button"
-          className="secondary-button"
-          onClick={() => {
-            setSearch("");
-            onSearch("");
-          }}
-        >
-          Clear
-        </button>
-      )}
-    </form>
+    <GroupSearch initialSearch={initialSearch} onSearch={handleSearch} />
   );
 }
