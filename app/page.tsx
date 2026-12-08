@@ -15,7 +15,7 @@ async function StudyGroupsContent({
   search: string;
   page: number;
 }) {
-  let groups = [];
+  let groups: Awaited<ReturnType<typeof getGroups>>["groups"] = [];
   let totalPages = 1;
   let error = "";
 
