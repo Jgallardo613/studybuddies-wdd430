@@ -22,9 +22,9 @@ function getCookieValue(cookieHeader: string | null, name: string): string | nul
 export function getCurrentUserId(request: Request): number | null {
   const token = getCookieValue(request.headers.get("cookie"), SESSION_COOKIE);
   if (token) {
-    const session = verifySessionToken(token);
-    if (session?.userId) {
-      return session.userId;
+    const userId = verifySessionToken(token);
+    if (userId) {
+      return userId;
     }
   }
   return parseId(request.headers.get("x-user-id"));
