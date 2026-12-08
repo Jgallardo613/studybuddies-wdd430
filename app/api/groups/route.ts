@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sql, type StudyGroup } from "@/lib/db";
+import { cookies } from "next/headers";
+import sql from "@/lib/db";
+import type { StudyGroup } from "@/lib/types";
 import { getGroupsPaginated } from "@/lib/groups";
-import { getCurrentUserId } from "@/lib/session";
+import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 
 export async function GET(request: NextRequest) {
   try {
@@ -54,8 +56,13 @@ export async function POST(request: NextRequest) {
     if (typeof subject !== "string" || !subject.trim())
       return NextResponse.json({ error: "subject is required" }, { status: 400 });
 
+    const cookieStore = await cookies();
+    const token = cookieStore.get(SESSION_COOKIE)?.value;
+    const session = token ? verifySessionToken(token) : null;
+    const currentUserId = session?.userId ?? null;
+
     const resolvedOwnerId =
-      getCurrentUserId(request) ??
+      currentUserId ??
       (typeof owner_id === "number" && Number.isInteger(owner_id) && owner_id > 0
         ? owner_id
         : null);
