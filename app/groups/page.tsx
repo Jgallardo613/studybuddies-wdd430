@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+export const dynamic = "force-dynamic";
+
 interface StudyGroup {
   id: number;
   name: string;
@@ -23,7 +25,10 @@ async function getGroups(): Promise<StudyGroup[]> {
 
     if (!res.ok) return [];
     const data = await res.json();
-    return data.groups ?? data ?? [];
+
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data?.groups)) return data.groups;
+    return [];
   } catch {
     return [];
   }
