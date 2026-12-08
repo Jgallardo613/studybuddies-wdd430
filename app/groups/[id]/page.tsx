@@ -1,15 +1,18 @@
 import { Suspense } from "react";
+import { cookies } from "next/headers";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import sql from "@/lib/db";
+import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
+import { getGroupForViewer } from "@/lib/membership/store";
+import MembershipPanel from "@/components/MembershipPanel";
 import type { Resource, StudyGroup, StudySession } from "@/lib/types";
 
 type GroupPageProps = {
   params: Promise<{ id: string }>;
 };
 
-async function GroupContent({ params }: GroupPageProps) {
-  await connection();
+async function GroupContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const groupId = Number(id);
 
@@ -17,46 +20,97 @@ async function GroupContent({ params }: GroupPageProps) {
     notFound();
   }
 
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE)?.value;
+  const session = token ? verifySessionToken(token) : null;
+  const currentUserId = session?.userId ?? null;
+
   const groupRows = (await sql`
-    SELECT * FROM study_groups WHERE id = ${groupId}
+    SELECT id, name, description, subject, owner_id, created_at
+    FROM study_groups
+    WHERE id = ${groupId}
+    LIMIT 1
   `) as StudyGroup[];
+
   const group = groupRows[0];
 
   if (!group) {
     notFound();
   }
 
-  const [rawSessionRows, rawResourceRows] = await Promise.all([
+  const [groupDetail, sessionRows, resourceRows] = await Promise.all([
+    getGroupForViewer(groupId, currentUserId),
     sql`
-      SELECT * FROM study_sessions
+      SELECT id, group_id, title, description, scheduled_at, location, created_by, created_at
+      FROM study_sessions
       WHERE group_id = ${groupId}
       ORDER BY scheduled_at ASC
-    `,
+    ` as Promise<StudySession[]>,
     sql`
-      SELECT * FROM resources
+      SELECT id, group_id, title, url, uploaded_by, created_at
+      FROM resources
       WHERE group_id = ${groupId}
       ORDER BY created_at DESC
-    `,
+    ` as Promise<Resource[]>,
   ]);
-
-  const sessionRows = rawSessionRows as StudySession[];
-  const resourceRows = rawResourceRows as Resource[];
 
   return (
     <>
-      <header className="border-b border-slate-200 pb-6 dark:border-slate-800">
-        <span className="inline-block rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+      <Link
+        href="/study-groups"
+        className="text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+      >
+        ← Back to all groups
+      </Link>
+
+      <header className="space-y-3 border-b border-slate-200 pb-6 dark:border-slate-800">
+        <span className="inline-block rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
           {group.subject}
         </span>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+        <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">
           {group.name}
         </h1>
-        {group.description && (
-          <p className="mt-2 text-slate-600 dark:text-slate-300">
-            {group.description}
-          </p>
-        )}
+        <p className="text-slate-600 dark:text-slate-300">
+          {group.description || "No description provided."}
+        </p>
       </header>
+
+      {groupDetail && (
+        <>
+          <MembershipPanel
+            groupId={group.id}
+            initialIsMember={groupDetail.isMember}
+            initialMemberCount={groupDetail.memberCount}
+            maxMembers={groupDetail.maxMembers}
+            initialIsFull={groupDetail.isFull}
+            isOwner={groupDetail.isOwner}
+            userId={currentUserId}
+          />
+
+          <section className="space-y-4">
+            <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+              Members ({groupDetail.members.length})
+            </h2>
+            {groupDetail.members.length === 0 ? (
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                No members yet. Be the first to join!
+              </p>
+            ) : (
+              <ul className="flex flex-wrap gap-2">
+                {groupDetail.members.map((member) => (
+                  <li
+                    key={member.id}
+                    className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    {member.name}
+                    {member.id === group.owner_id ? " (Owner)" : ""}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
 
       <section className="space-y-4">
         <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
