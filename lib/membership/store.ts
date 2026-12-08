@@ -185,7 +185,7 @@ export async function listMembers(groupId: number): Promise<Person[] | null> {
     JOIN users u ON u.id = gm.user_id
     WHERE gm.group_id = ${groupId}
     ORDER BY gm.joined_at ASC
-  `) as Person[];
+  `) as unknown as Promise<Person[]>;
 
   return rows;
 }
