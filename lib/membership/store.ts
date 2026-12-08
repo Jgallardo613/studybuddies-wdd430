@@ -205,7 +205,7 @@ export async function getGroupForViewer(
       FROM users
       WHERE id = ${group.owner_id}
       LIMIT 1
-    ` as Promise<Person[]>,
+    ` as unknown as Promise<Person[]>,
     listMembers(groupId),
   ]);
 
