@@ -1,4 +1,3 @@
-
 import type {
   DashboardResponse,
   GroupsResponse,
@@ -14,8 +13,23 @@ export class ApiError extends Error {
   }
 }
 
+function resolveApiUrl(url: string): string {
+  if (typeof window !== "undefined" || !url.startsWith("/")) {
+    return url;
+  }
+
+  const baseUrl =
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "http://localhost:3000");
+
+  return `${baseUrl.replace(/\/$/, "")}${url}`;
+}
+
 async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, {
+  const response = await fetch(resolveApiUrl(url), {
     method: "GET",
     headers: {
       Accept: "application/json",
@@ -54,9 +68,7 @@ export function getGroups(
   params.set("page", String(page));
   params.set("pageSize", String(pageSize));
 
-  return getJson<GroupsResponse>(
-    `/api/groups?${params.toString()}`,
-  );
+  return getJson<GroupsResponse>(`/api/groups?${params.toString()}`);
 }
 
 export function getDashboard(): Promise<DashboardResponse> {
