@@ -10,7 +10,7 @@ StudyBuddies helps college students find and join study groups for the subjects 
 - Brian Timba
 - Paul Clement
 - Buchi Vitalis
-- Othieno Malcom
+- Malcom Othieno
 
 ## Tech stack
 
