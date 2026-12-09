@@ -1,65 +1,8 @@
-Team Members
--Brian Timba
--Jeffrey Gallardo
--Paul Clement
--Buchi Vitalis
--Othieno Malcom.
+# StudyBuddies
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+StudyBuddies helps college students find and join study groups for the subjects they are learning. Students can search groups by name or subject, open a group to see its members, study sessions and shared resources, and join or leave a group.
 
-## Getting Started
-
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-## Database setup and migrations
-
-Set `DATABASE_URL` to your Neon connection string in `.env.local`, then run:
-
-```bash
-npm run db:migrate
-```
-
-The command creates missing tables from `lib/schema.sql` and applies pending SQL
-files from `migrations/`, recording each applied file in `schema_migrations`.
-Treat `schema.sql` as the initial schema for new databases: `CREATE TABLE IF NOT
-EXISTS` does not update existing tables. For schema changes, add a new,
-numbered migration file instead.
-
-The password-column migration only renames `password` to `password_hash`; it
-does not hash existing values. Store only one-way password hashes (such as
-bcrypt or Argon2), and verify existing data before deploying the rename. This
-project does not currently contain authentication code.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Live app:** https://studybuddies-wdd430.vercel.app
 
 ## Team
 
@@ -69,6 +12,69 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 - Buchi Vitalis
 - Othieno Malcom
 
+## Tech stack
+
+- Next.js (App Router) and React, written in TypeScript
+- Tailwind CSS and custom global styles
+- Neon PostgreSQL, accessed with the `sql` helper in `lib/db.ts`
+- bcryptjs for password hashing
+- Vitest for tests, deployed on Vercel
+
+## Using the app
+
+No demo login is needed. Open the live app, click Login, then Sign up and create your own account.
+
+- Authentication is a custom signed-cookie session (`lib/session.ts`). It does not use Auth.js or Clerk.
+- Passwords are hashed with bcrypt, and the session cookie is named `sb_session`.
+
+To try the key features:
+
+1. Open Study Groups and search by name or subject.
+2. Click Open group on a group to see its members, study sessions and resources.
+3. While logged in, join and leave a group.
+
+## Setup
+
+1. Install dependencies: `npm install`
+2. Create `.env.local` with:
+   - `DATABASE_URL` (your Neon connection string)
+   - `SESSION_SECRET` (a random string of at least 32 characters)
+3. Create the tables: `npm run db:migrate`
+4. Start the dev server: `npm run dev`
+5. Open http://localhost:3000
+
+The migrate command creates missing tables from `lib/schema.sql` and applies the numbered SQL files in `migrations/`. `CREATE TABLE IF NOT EXISTS` does not change existing tables, so schema changes need a new numbered migration file.
+
+Run the tests with `npx vitest`.
+
+## Deploying
+
+The app is deployed on Vercel. Import the GitHub repository in Vercel, add `DATABASE_URL` and `SESSION_SECRET` as environment variables, and deploy.
+
+## API notes
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /api/groups` | List study groups. Supports `q`, `subject`, `page` and `pageSize` query parameters. |
+| `POST /api/groups` | Create a study group. Requires `name` and `subject`. The owner comes from the session cookie. |
+| `GET /api/groups/[id]` | Get one study group. |
+| `GET /api/groups/[id]/members` | List the members of a group. |
+| `POST /api/groups/[id]/members` | Join a group (requires login). |
+| `DELETE /api/groups/[id]/members/me` | Leave a group (requires login). The owner cannot leave. |
+| `POST /api/auth/signup` | Create an account. Passwords must be at least 8 characters. |
+| `POST /api/auth/login` | Log in and set the session cookie. |
+| `GET /api/dashboard` | The logged-in user's joined groups and upcoming sessions. |
+
+Errors from the membership routes are returned as `{ "error": { "message": "..." } }`.
+
+## Known issues and opportunities
+
+- The Study Groups list cards show "0 members" and a Join Group button on reload, even when you are already a member. The group detail page shows the correct counts.
+- The group detail page can show a Leave Group button even when the top bar still says Login.
+- Authentication is a hand-rolled session. Moving to Auth.js v5 is the planned improvement.
+- Lighthouse and color contrast should be re-checked after each design change.
+
+## Contributions
 
 ### Study Group Listing, Search, Pagination & Personal Dashboard
 
