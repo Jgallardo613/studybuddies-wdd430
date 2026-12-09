@@ -307,3 +307,16 @@ body {
   font-size: 0.875rem;
   font-weight: 500;
 }
+
+
+/* Darker palette shades so text and buttons meet WCAG AAA contrast (7:1) */
+@theme {
+  --color-blue-600: #1e40af;
+  --color-blue-700: #1e3a8a;
+  --color-indigo-600: #4338ca;
+  --color-indigo-700: #3730a3;
+  --color-slate-500: #475569;
+  --color-red-600: #991b1b;
+  --color-red-700: #7f1d1d;
+  --color-emerald-700: #065f46;
+}
