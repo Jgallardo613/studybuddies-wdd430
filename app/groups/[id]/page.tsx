@@ -34,7 +34,7 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }) {
   const group = groupRows[0];
 
   if (!group) {
-    notFound();
+    return (<section className="space-y-4"><Link href="/study-groups" className="text-sm font-medium text-indigo-600 hover:underline">← Back to all groups</Link><h1 className="text-2xl font-semibold">No groups created at this time</h1><p className="text-slate-600">There is no group here yet. Check back soon.</p></section>);
   }
 
   const [groupDetail, sessionRows, resourceRows] = await Promise.all([
