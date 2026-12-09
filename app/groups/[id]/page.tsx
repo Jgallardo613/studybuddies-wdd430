@@ -57,19 +57,19 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }) {
     <>
       <Link
         href="/study-groups"
-        className="text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+        className="text-sm font-medium text-indigo-600 hover:underline"
       >
         ← Back to all groups
       </Link>
 
-      <header className="space-y-3 border-b border-slate-200 pb-6 dark:border-slate-800">
-        <span className="inline-block rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+      <header className="space-y-3 border-b border-slate-200 pb-6">
+        <span className="inline-block rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
           {group.subject}
         </span>
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">
+        <h1 className="text-3xl font-bold text-slate-900">
           {group.name}
         </h1>
-        <p className="text-slate-600 dark:text-slate-300">
+        <p className="text-slate-600">
           {group.description || "No description provided."}
         </p>
       </header>
@@ -87,11 +87,11 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }) {
           />
 
           <section className="space-y-4">
-            <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+            <h2 className="text-xl font-semibold text-slate-900">
               Members ({groupDetail.members.length})
             </h2>
             {groupDetail.members.length === 0 ? (
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-slate-500">
                 No members yet. Be the first to join!
               </p>
             ) : (
@@ -99,7 +99,7 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }) {
                 {groupDetail.members.map((member) => (
                   <li
                     key={member.id}
-                    className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                    className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700"
                   >
                     {member.name}
                     {member.id === group.owner_id ? " (Owner)" : ""}
@@ -112,15 +112,15 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+        <h2 className="text-xl font-semibold text-slate-900">
           Study Sessions ({sessionRows.length})
         </h2>
         {sessionRows.length === 0 ? (
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/50">
-            <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <p className="text-sm font-medium text-slate-700">
               No upcoming sessions
             </p>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-sm text-slate-500">
               Your upcoming group sessions will appear here.
             </p>
           </div>
@@ -129,17 +129,17 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }) {
             {sessionRows.map((session) => (
               <li
                 key={session.id}
-                className="rounded-lg border border-slate-200 p-4 dark:border-slate-800"
+                className="rounded-lg border border-slate-200 p-4"
               >
-                <h3 className="font-medium text-slate-900 dark:text-slate-100">
+                <h3 className="font-medium text-slate-900">
                   {session.title}
                 </h3>
                 {session.description && (
-                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                  <p className="mt-1 text-sm text-slate-600">
                     {session.description}
                   </p>
                 )}
-                <div className="mt-2 flex flex-wrap gap-4 text-xs text-slate-500 dark:text-slate-400">
+                <div className="mt-2 flex flex-wrap gap-4 text-xs text-slate-500">
                   <span>{new Date(session.scheduled_at).toLocaleString()}</span>
                   {session.location && <span>Location: {session.location}</span>}
                 </div>
@@ -150,11 +150,11 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }) {
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+        <h2 className="text-xl font-semibold text-slate-900">
           Resources ({resourceRows.length})
         </h2>
         {resourceRows.length === 0 ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-slate-500">
             No resources shared in this group yet.
           </p>
         ) : (
@@ -162,13 +162,13 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }) {
             {resourceRows.map((resource) => (
               <li
                 key={resource.id}
-                className="rounded-lg border border-slate-200 p-3 dark:border-slate-800"
+                className="rounded-lg border border-slate-200 p-3"
               >
                 <a
                   href={resource.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                  className="font-medium text-indigo-600 hover:underline"
                 >
                   {resource.title}
                 </a>
@@ -186,7 +186,7 @@ export default function GroupDetailPage({ params }: GroupPageProps) {
     <main className="mx-auto max-w-4xl space-y-10 px-4 py-12">
       <Suspense
         fallback={
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-slate-500">
             Loading study group...
           </p>
         }
