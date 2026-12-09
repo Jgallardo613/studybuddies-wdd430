@@ -40,7 +40,7 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }) {
   const [groupDetail, sessionRows, resourceRows] = await Promise.all([
     getGroupForViewer(groupId, currentUserId),
     sql`
-      SELECT id, group_id, title, description, scheduled_at, location, created_by, created_at
+      SELECT id, group_id, title, description, scheduled_at, location, created_at
       FROM study_sessions
       WHERE group_id = ${groupId}
       ORDER BY scheduled_at ASC
